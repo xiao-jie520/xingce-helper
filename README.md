@@ -1,32 +1,115 @@
+<div align="center">
+
 # 行测复盘
 
-一个记录行测（行政职业能力测验）模考成绩的 Android App。
+**把每一次模考都变成可复用的经验**
 
-选一套试卷模板 → 填各板块的对/错题数 → 自动生成成绩报告、薄弱板块诊断与历史趋势。界面基于 [miuix](https://github.com/compose-miuix-ui/miuix) 组件库，遵循 HyperOS 设计规范。
+记录成绩 · 诊断短板 · 追踪趋势，支持 AI 一键识别成绩单截图
+
+<br/>
+
+<a href="https://github.com/xiao-jie520/xingce-helper/releases/latest"><img src="https://img.shields.io/github/v/release/xiao-jie520/xingce-helper?style=flat-square&label=%E4%B8%8B%E8%BD%BD&color=2f80ed" alt="release"></a>
+<img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="android">
+<img src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="kotlin">
+<img src="https://img.shields.io/badge/Jetpack%20Compose-1.9-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="compose">
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="license"></a>
+
+</div>
+
+---
+
+## 三步用起来
+
+1. **选模板** —— 国考新大纲、省考联考、事业单位职测、旧大纲真题，题量已按真题预填
+2. **填数字** —— 每个板块填对/错题数（可一键切换口径），实时看到预计正确率
+3. **看报告** —— 自动出评级、板块拆解、较上次 / 较平均对比、趋势与诊断
+
+有历史数据后，还能回答这些问题：*我最近在进步吗？哪块一直在拖后腿？*
+
+---
 
 ## 功能
 
-- **概览页**：近五次加权平均正确率、场均答对 / 题量、各模块平均、历史趋势折线、区间诊断
-- **综合分析**：按时间范围（全部 / 近 7·30·90 天 / 自定义起止）统计各模块平均成绩，含场次、最高最低、波动与诊断建议
-- **试卷模板**：按 2026 国考新大纲内置（含新增的「政治理论」），另有省考联考、事业单位职测 A、旧大纲真题模板与自定义模板
-- **录入页**：一键切换「填对题数 / 填错题数」，实时校验题数是否超限，实时显示预计正确率
-- **报告页**：评级、**较上次 / 较平均双列对比**（整体与逐模块）、板块拆解、趋势、诊断建议，可分享为纯文本
-- **AI 识别截图**：从其他 App 的成绩单截图自动识别题数与答对数，按录入页格式预填，用户核对后保存。支持任意 OpenAI 兼容的视觉模型（自定义 Base URL / API Key / 模型，可拉取模型列表）
-- **历史页**：按月归档、按试卷类别筛选、查看 / 编辑 / 删除
-- **数据**：成绩保存在本机 `files/records.json`；AI 供应商配置保存在本机 SharedPreferences。应用仅在「AI 识别」时联网，截图只发给你自己配置的接口
+### 📊 成绩分析
 
-## 界面
+| 能力 | 说明 |
+| --- | --- |
+| **概览页** | 近五次加权平均正确率、场均答对、各模块平均、历史趋势 |
+| **成绩报告** | 评级、板块拆解、**较上次 / 较平均双列对比**、诊断建议，可分享为纯文本 |
+| **综合分析** | 按时间范围（全部 / 近 7·30·90 天 / 自定义）统计各模块加权平均、场次、波动 |
+| **历史管理** | 按月归档、按类别筛选、查看 / 编辑 / 删除 |
 
-基于 miuix（HyperOS 设计语言）组件库：`TopAppBar` 大标题、`Card` 白色容器、`Button` 连续圆角按钮、`TextField` 输入框、`SuperDialog` 对话框、`ListPopup` 菜单、`FloatingActionButton` 悬浮按钮，配色与按压反馈统一由 `MiuixTheme` 提供。
+### 🤖 AI 识别截图
 
-版式遵循 HyperOS 的层次规范：**浅灰页面底 + 纯白卡片**、卡片外置分组标签、卡内行分隔线；深色模式自动切换为纯黑底 + 深灰卡。
+把其他 App 的成绩单截图直接丢进来，自动填好录入页：
 
-趋势图、环形图、板块条形等数据可视化组件为自绘（miuix 不含图表），配色同样取自 miuix 调色板。
+```
+选截图  ──►  AI 识别  ──►  预填录入页  ──►  核对保存
+```
+
+- 识别各模块**题数、答对数、用时**，以及试卷名称与日期
+- 智能匹配试卷模板（匹配不上自动转自定义模板）
+- 支持任意 OpenAI 兼容视觉模型，内置 **DeepSeek / 智谱 GLM / MiMo / OpenAI / Kimi / 通义千问 / SiliconFlow** 预设，点选即填好接口地址
+- 模型 ID 可从接口拉取，也可手动添加自定义
+- API Key 只存本机，截图只发给你自己配置的接口
+
+> 需要支持图片输入的模型，如 `deepseek-flash`、`glm-4.6v`、`mimo-v2.6-pro`、`gpt-4o`、`qwen-vl-max`。
+
+### 🎨 界面
+
+基于 [miuix](https://github.com/compose-miuix-ui/miuix)（HyperOS 设计语言）：大标题顶栏、连续圆角按钮、系统风格弹窗与菜单。
+
+版式遵循 **浅灰页面底 + 纯白卡片** 的层次规范，卡片外置分组标签、卡内行分隔线；深色模式自动切换纯黑底 + 深灰卡。
+
+---
+
+## 题型模板
+
+按 2025 年起的新大纲（新增「政治理论」20 题，常识降至 15、言语降至 30、判断降至 35）：
+
+| 试卷类型 | 政治理论 | 常识判断 | 言语理解 | 数量关系 | 判断推理 | 资料分析 | 合计 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 国考 · 行政执法 / 地市级 | 20 | 15 | 30 | 10 | 35 | 20 | **130** |
+| 国考 · 副省级 | 20 | 15 | 30 | 15 | 35 | 20 | **135** |
+| 省考 · 联考通用 | 20 | 15 | 30 | 15 | 35 | 20 | **135** |
+| 事业单位 · 职测 A | — | 20 | 20 | 10 | 35 | 15 | **100** |
+| 国考 · 2024 前旧卷 | — | 20 | 40 | 10 | 40 | 20 | **130** |
+
+各省联考题量略有差异，录入页可直接改每个板块的题量。
+
+---
+
+## 统计口径
+
+- **加权正确率** —— 总答对 ÷ 总题量，不受题量少的场次干扰
+- **场均答对** —— 该模块总答对 ÷ 作答场次
+- **较上次 / 较平均** —— 与上一次、与之前所有记录平均值的差值，单位为百分点
+
+---
+
+## 构建
+
+需要 **JDK 17** 与 Android SDK（Platform 35、Build-Tools 35.0.0）。
+
+```bash
+./gradlew assembleDebug     # 调试包
+./gradlew assembleRelease   # R8 优化包（约 1.9 MB）
+```
+
+<details>
+<summary>构建注意事项</summary>
+
+- 项目路径含中文时 AGP 会拒绝构建，已在 `gradle.properties` 中通过 `android.overridePathCheck=true` 关闭该检查
+- AGP 8.7 内置的 lint 解析不了 Kotlin 2.2 的元数据，已在 `app/build.gradle.kts` 中用 `checkReleaseBuilds = false` 跳过 release 阶段的 lint
+
+</details>
+
+---
 
 ## 技术栈
 
 | 项目 | 版本 |
-| --- | --- |
+| :--- | :--- |
 | Kotlin | 2.2.21 |
 | Jetpack Compose | BOM 2025.10.01（1.9.4） |
 | miuix | 0.7.2 |
@@ -34,39 +117,9 @@
 | Gradle | 8.9 |
 | compileSdk / minSdk | 35 / 26 |
 
-没有 Room，也没有第三方运行时依赖（miuix 除外）：记录用 `org.json` 序列化到应用私有目录，写入采用「临时文件 + 重命名」保证原子性。
+没有 Room，也没有第三方运行时依赖（miuix 除外）：成绩记录用 `org.json` 序列化到应用私有目录，写入采用「临时文件 + 重命名」保证原子性。
 
-## 构建
-
-需要 JDK 17 与 Android SDK（Platform 35、Build-Tools 35.0.0）。
-
-```bash
-./gradlew assembleDebug     # 调试包
-./gradlew assembleRelease   # R8 优化包（约 1.8 MB）
-```
-
-> 1. 项目路径含中文时 AGP 会拒绝构建，已在 `gradle.properties` 中通过 `android.overridePathCheck=true` 关闭该检查。
-> 2. AGP 8.7 内置的 lint 解析不了 Kotlin 2.2 的元数据，已在 `app/build.gradle.kts` 中用 `checkReleaseBuilds = false` 跳过 release 阶段的 lint 检查。
-
-## 题型模板
-
-按 2025 年起的新大纲（新增「政治理论」20 题，常识判断降到 15、言语降到 30、判断推理降到 35）：
-
-| 试卷类型 | 政治理论 | 常识判断 | 言语理解 | 数量关系 | 判断推理 | 资料分析 | 合计 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 国考 · 行政执法 / 地市级 | 20 | 15 | 30 | 10 | 35 | 20 | 130 |
-| 国考 · 副省级 | 20 | 15 | 30 | 15 | 35 | 20 | 135 |
-| 省考 · 联考通用 | 20 | 15 | 30 | 15 | 35 | 20 | 135 |
-| 事业单位 · 职测 A | — | 20 | 20 | 10 | 35 | 15 | 100 |
-| 国考 · 2024 前旧卷 | — | 20 | 40 | 10 | 40 | 20 | 130 |
-
-各省联考题量略有差异，录入页可以直接改每个板块的题量。
-
-## 统计口径
-
-- **加权正确率**：总答对 ÷ 总题量（不是各场百分比的简单平均，避免题量少的场次被过度加权）
-- **场均答对**：该模块总答对 ÷ 作答场次
-- **较上次 / 较平均**：与上一次模考、与之前所有记录平均值的差值，单位为百分点
+---
 
 ## 许可
 
