@@ -24,6 +24,7 @@ import com.xingce.fupan.data.PaperRecord
 import com.xingce.fupan.data.RecordStore
 import com.xingce.fupan.ui.components.FluentBackground
 import com.xingce.fupan.ui.screens.AddRecordScreen
+import com.xingce.fupan.ui.screens.AiSettingScreen
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 import com.xingce.fupan.ui.screens.AnalysisScreen
 import com.xingce.fupan.ui.screens.HistoryScreen
@@ -44,6 +45,10 @@ sealed interface Screen {
     }
 
     data object Analysis : Screen {
+        override val depth: Int get() = 2
+    }
+
+    data object AiSettings : Screen {
         override val depth: Int get() = 2
     }
 
@@ -119,8 +124,11 @@ fun AppRoot(records: List<PaperRecord>) {
                     onBack = pop,
                     onSaved = { id ->
                         stack = stack.dropLast(1) + Screen.Report(id)
-                    }
+                    },
+                    onOpenAiSettings = { push(Screen.AiSettings) }
                 )
+
+                is Screen.AiSettings -> AiSettingScreen(onBack = pop)
 
                 is Screen.Report -> ReportScreen(
                     record = records.firstOrNull { it.id == target.id },

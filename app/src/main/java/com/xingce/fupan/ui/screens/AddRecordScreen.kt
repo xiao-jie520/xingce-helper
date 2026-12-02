@@ -1,5 +1,10 @@
 package com.xingce.fupan.ui.screens
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.LocalIndication
@@ -32,6 +37,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -46,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +61,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -63,12 +71,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.xingce.fupan.data.AiClient
+import com.xingce.fupan.data.AiSettings
 import com.xingce.fupan.data.PaperRecord
 import com.xingce.fupan.data.PaperTemplate
 import com.xingce.fupan.data.RecordStore
+import com.xingce.fupan.data.RecognizedSection
 import com.xingce.fupan.data.SectionResult
 import com.xingce.fupan.data.Templates
 import com.xingce.fupan.ui.components.AcrylicCard
+import com.xingce.fupan.ui.components.ConfirmDialog
 import com.xingce.fupan.ui.components.GradientButton
 import com.xingce.fupan.ui.components.PillChip
 import com.xingce.fupan.ui.components.ScreenTopBar
@@ -77,9 +89,13 @@ import com.xingce.fupan.ui.components.SegmentedToggle
 import com.xingce.fupan.ui.components.accuracyColor
 import com.xingce.fupan.ui.theme.LocalFluent
 import com.xingce.fupan.util.Fmt
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
+import java.io.ByteArrayOutputStream
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.UUID
+import kotlin.math.max
 
 private data class SectionDraft(
     val key: Long,
@@ -117,10 +133,13 @@ fun AddRecordScreen(
     existing: PaperRecord?,
     onBack: () -> Unit,
     onSaved: (String) -> Unit,
+    onOpenAiSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val p = LocalFluent.current
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     val editKey = existing?.id ?: "new"
     var templateId by remember(editKey) { mutableStateOf(existing?.templateId ?: Templates.all.first().id) }
@@ -174,6 +193,65 @@ fun AddRecordScreen(
 
     val scroll = rememberScrollState()
 
+    // —— AI 截图识别 ——
+    var aiBusy by remember(editKey) { mutableStateOf(false) }
+    var aiStatus by remember(editKey) { mutableStateOf<String?>(null) }
+    var showAiConfigTip by remember { mutableStateOf(false) }
+
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            aiBusy = true
+            aiStatus = "正在识别…"
+            scope.launch {
+                val cfg = AiSettings.load(context)
+                val run = runCatching {
+                    val (b64, mime) = encodeImageToBase64(context, uri)
+                    AiClient.recognize(cfg, b64, mime).getOrThrow()
+                }
+                run.fold(
+                    onSuccess = { exam ->
+                        val best = bestTemplateFor(exam.sections)
+                        if (best != null) {
+                            if (best.id != templateId) {
+                                templateId = best.id
+                                drafts = draftsFromTemplate(best, keySeed++)
+                            }
+                            val byKey = exam.sections.associateBy { normSection(it.name) }
+                            drafts = drafts.map { d ->
+                                val hit = byKey[normSection(d.name)]
+                                if (hit != null) d.copy(total = hit.total.toString(), count = hit.correct.toString())
+                                else d
+                            }
+                        } else {
+                            templateId = Templates.all.first { it.custom }.id
+                            drafts = exam.sections.mapIndexed { i, s ->
+                                SectionDraft(keySeed + i, s.name.take(10), s.total.toString(), s.correct.toString())
+                            }
+                            keySeed += exam.sections.size + 1
+                        }
+                        exam.paperName?.let { n ->
+                            if (!nameEdited) {
+                                name = n.take(40)
+                                nameEdited = true
+                            }
+                        }
+                        parseDateMillis(exam.dateText)?.let { dateMillis = it }
+                        exam.durationMinutes?.let { durationText = it.toString() }
+                        mode = 0
+                        aiStatus = "已识别 ${exam.sections.size} 个板块 · 共 ${exam.sections.sumOf { it.total }} 题，请核对后保存"
+                        aiBusy = false
+                    },
+                    onFailure = {
+                        aiStatus = "识别失败：${it.message?.take(120)}"
+                        aiBusy = false
+                    }
+                )
+            }
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -190,6 +268,63 @@ fun AddRecordScreen(
                 onBack = onBack,
                 backIcon = Icons.Rounded.Close
             )
+            Spacer(Modifier.height(18.dp))
+
+            AcrylicCard(
+                modifier = Modifier.fillMaxWidth(),
+                padding = PaddingValues(14.dp),
+                onClick = {
+                    if (AiSettings.load(context).configured) {
+                        imagePicker.launch("image/*")
+                    } else {
+                        showAiConfigTip = true
+                    }
+                }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(p.accent.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = p.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "AI 识别截图",
+                            color = p.textPrimary,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = if (aiBusy) "正在识别，请稍候…" else "从其他 App 的成绩单截图自动填入题数与对错",
+                            color = p.textTertiary,
+                            fontSize = 10.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(text = "›", color = p.accent, fontSize = 18.sp)
+                }
+            }
+            aiStatus?.let { s ->
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = s,
+                    color = if (s.startsWith("识别失败")) p.danger else p.textSecondary,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp
+                )
+            }
+
             Spacer(Modifier.height(18.dp))
             SectionTitle(
                 title = "选择试卷模板",
@@ -577,6 +712,19 @@ fun AddRecordScreen(
             DatePicker(state = state, showModeToggle = false)
         }
     }
+
+    if (showAiConfigTip) {
+        ConfirmDialog(
+            title = "还没配置 AI 供应商",
+            message = "识别截图需要一个支持图片输入的大模型接口。先填 Base URL、API Key 和模型 ID，例如 DeepSeek 的 deepseek-flash，或 GLM-4V、Qwen-VL。",
+            confirmText = "去配置",
+            onConfirm = {
+                showAiConfigTip = false
+                onOpenAiSettings()
+            },
+            onDismiss = { showAiConfigTip = false }
+        )
+    }
 }
 
 @Composable
@@ -733,4 +881,71 @@ private fun NameInput(
         ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
     )
+}
+
+/** 板块名归一化：用于把识别结果和模板板块名对上 */
+private fun normSection(raw: String): String {
+    val t = raw.replace(" ", "").replace("　", "").replace("与", "").replace("、", "")
+    return when {
+        t.contains("政") -> "政治"
+        t.contains("常识") -> "常识"
+        t.contains("言语") || t.contains("阅读") -> "言语"
+        t.contains("数量") || t.contains("数学") -> "数量"
+        t.contains("判断") || t.contains("逻辑") -> "判断"
+        t.contains("资料") || t.contains("分析") -> "资料"
+        else -> t
+    }
+}
+
+/** 按板块名匹配度选模板；匹配度低于 60% 时返回 null（走自定义） */
+private fun bestTemplateFor(sections: List<RecognizedSection>): PaperTemplate? {
+    val keys = sections.map { normSection(it.name) }.toSet()
+    if (keys.isEmpty()) return null
+    var best: PaperTemplate? = null
+    var bestScore = 0.0
+    for (t in Templates.all.filter { !it.custom }) {
+        val tk = t.sections.map { normSection(it.name) }.toSet()
+        val overlap = tk.intersect(keys).size
+        val score = overlap.toDouble() / maxOf(tk.size, keys.size)
+        if (score > bestScore) {
+            bestScore = score
+            best = t
+        }
+    }
+    return best.takeIf { bestScore >= 0.6 }
+}
+
+private fun parseDateMillis(text: String?): Long? {
+    if (text.isNullOrBlank()) return null
+    val t = text.trim().replace('年', '-').replace('月', '-').replace("日", "").replace('/', '-')
+    return try {
+        Fmt.localDateToMillis(LocalDate.parse(t, DateTimeFormatter.ISO_LOCAL_DATE))
+    } catch (_: Exception) {
+        try {
+            Fmt.localDateToMillis(LocalDate.parse(t, DateTimeFormatter.ofPattern("yyyy-M-d")))
+        } catch (_: Exception) {
+            null
+        }
+    }
+}
+
+/** 缩到长边 1280 后转 JPEG base64，控制上传体积 */
+private fun encodeImageToBase64(context: android.content.Context, uri: android.net.Uri): Pair<String, String> {
+    val resolver = context.contentResolver
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    var sample = 1
+    while (max(bounds.outWidth, bounds.outHeight) / sample > 1280) sample *= 2
+    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+    val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+        ?: error("无法读取这张图片")
+    val scaled = if (max(decoded.width, decoded.height) > 1280) {
+        val ratio = 1280f / max(decoded.width, decoded.height)
+        Bitmap.createScaledBitmap(decoded, (decoded.width * ratio).toInt(), (decoded.height * ratio).toInt(), true)
+    } else {
+        decoded
+    }
+    val out = ByteArrayOutputStream()
+    scaled.compress(Bitmap.CompressFormat.JPEG, 85, out)
+    return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP) to "image/jpeg"
 }
