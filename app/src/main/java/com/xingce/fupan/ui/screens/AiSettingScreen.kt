@@ -46,6 +46,7 @@ import com.xingce.fupan.ui.components.ScreenTopBar
 import com.xingce.fupan.ui.theme.LocalFluent
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults as MiuixTextFieldDefaults
 
 /**
  * AI 供应商配置：预设一键填 Base URL，模型 ID 支持拉取列表 + 手动添加。
@@ -144,7 +145,7 @@ fun AiSettingScreen(
                 label = "Base URL",
                 useLabelAsPlaceholder = true,
                 singleLine = true,
-                borderColor = p.strokeBottom.copy(alpha = 0.5f),
+                colors = MiuixTextFieldDefaults.textFieldColors(borderColor = p.strokeBottom.copy(alpha = 0.5f)),
                 textStyle = TextStyle(fontSize = 13.sp)
             )
             Spacer(Modifier.height(10.dp))
@@ -156,7 +157,7 @@ fun AiSettingScreen(
                 label = "API Key",
                 useLabelAsPlaceholder = true,
                 singleLine = true,
-                borderColor = p.strokeBottom.copy(alpha = 0.5f),
+                colors = MiuixTextFieldDefaults.textFieldColors(borderColor = p.strokeBottom.copy(alpha = 0.5f)),
                 visualTransformation = PasswordVisualTransformation(),
                 textStyle = TextStyle(fontSize = 13.sp)
             )
@@ -205,7 +206,7 @@ fun AiSettingScreen(
                     label = "输入模型 ID",
                     useLabelAsPlaceholder = true,
                     singleLine = true,
-                    borderColor = p.strokeBottom.copy(alpha = 0.5f),
+                    colors = MiuixTextFieldDefaults.textFieldColors(borderColor = p.strokeBottom.copy(alpha = 0.5f)),
                     textStyle = TextStyle(fontSize = 12.5.sp)
                 )
                 Spacer(Modifier.width(10.dp))

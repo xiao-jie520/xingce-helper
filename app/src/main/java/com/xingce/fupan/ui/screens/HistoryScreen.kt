@@ -53,17 +53,17 @@ import com.xingce.fupan.ui.components.ScreenTopBar
 import com.xingce.fupan.ui.components.accuracyColor
 import com.xingce.fupan.ui.theme.LocalFluent
 import com.xingce.fupan.util.Fmt
-import top.yukonga.miuix.kmp.basic.ListPopup
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
+import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 
 @Composable
 fun HistoryScreen(
     records: List<PaperRecord>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onOpen: (String) -> Unit,
     onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onOpenAnalysis: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val p = LocalFluent.current
@@ -89,55 +89,6 @@ fun HistoryScreen(
                 subtitle = "共 ${records.size} 次记录",
                 onBack = onBack
             )
-
-            Spacer(Modifier.height(12.dp))
-
-            AcrylicCard(
-                modifier = Modifier.fillMaxWidth(),
-                corner = 20.dp,
-                padding = PaddingValues(14.dp),
-                onClick = onOpenAnalysis
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(
-                                        p.accent.copy(alpha = 0.14f),
-                                        p.accentLight.copy(alpha = 0.10f)
-                                    )
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.BarChart,
-                            contentDescription = null,
-                            tint = p.accent,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(11.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "综合分析",
-                            color = p.textPrimary,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "按时间范围统计各模块平均成绩",
-                            color = p.textTertiary,
-                            fontSize = 10.5.sp,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
-                    Text(text = "›", color = p.accent, fontSize = 18.sp)
-                }
-            }
         }
 
         Spacer(Modifier.height(14.dp))
@@ -168,7 +119,7 @@ fun HistoryScreen(
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 30.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 groups.forEach { (month, list) ->
@@ -293,12 +244,12 @@ private fun RecordCard(
                 }
             }
             Box {
-                val menuShow = remember { mutableStateOf(false) }
+                var menuShow by remember { mutableStateOf(false) }
                 Box(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(RoundedCornerShape(50))
-                        .clickable { menuShow.value = true },
+                        .clickable { menuShow = true },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -308,18 +259,22 @@ private fun RecordCard(
                         modifier = Modifier.size(18.dp)
                     )
                 }
-                ListPopup(show = menuShow, onDismissRequest = { menuShow.value = false }) {
+                OverlayListPopup(
+                    show = menuShow,
+                    alignment = PopupPositionProvider.Align.End,
+                    onDismissRequest = { menuShow = false }
+                ) {
                     ListPopupColumn {
                         PopupActionItem("查看报告", Icons.Rounded.Visibility) {
-                            menuShow.value = false
+                            menuShow = false
                             onClick()
                         }
                         PopupActionItem("编辑记录", Icons.Rounded.Edit) {
-                            menuShow.value = false
+                            menuShow = false
                             onEdit()
                         }
                         PopupActionItem("删除", Icons.Rounded.Delete, danger = true) {
-                            menuShow.value = false
+                            menuShow = false
                             onDelete()
                         }
                     }

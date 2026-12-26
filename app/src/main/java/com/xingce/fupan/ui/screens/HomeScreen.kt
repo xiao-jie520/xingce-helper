@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.TrendingDown
 import androidx.compose.material.icons.rounded.TrendingUp
@@ -53,7 +52,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,7 +62,6 @@ import com.xingce.fupan.data.Aggregator
 import com.xingce.fupan.data.Analyzer
 import com.xingce.fupan.data.PaperRecord
 import com.xingce.fupan.data.SectionResult
-import com.xingce.fupan.ui.components.AboutDialog
 import com.xingce.fupan.ui.components.AcrylicCard
 import com.xingce.fupan.ui.components.EmptyStateCard
 import com.xingce.fupan.ui.components.GroupLabel
@@ -79,7 +76,6 @@ import com.xingce.fupan.ui.components.StatTile
 import com.xingce.fupan.ui.components.TrendChart
 import com.xingce.fupan.ui.theme.LocalFluent
 import com.xingce.fupan.util.Fmt
-import top.yukonga.miuix.kmp.basic.FloatingActionButton as MiuixFloatingActionButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
@@ -88,9 +84,8 @@ private const val RECENT_WINDOW = 5
 @Composable
 fun HomeScreen(
     records: List<PaperRecord>,
-    onOpenHistory: () -> Unit,
-    onAdd: () -> Unit,
     onOpenReport: (String) -> Unit,
+    onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val p = LocalFluent.current
@@ -106,13 +101,6 @@ fun HomeScreen(
     val chronological = remember(records) { Analyzer.overallTrend(records) }
 
     val scroll = rememberScrollState()
-    var showAbout by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val versionName = remember {
-        runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull() ?: "1.0.0"
-    }
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(records) { started = true }
     val accAnim by animateFloatAsState(
@@ -126,6 +114,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
+                .navigationBarsPadding()
                 .verticalScroll(scroll)
                 .padding(horizontal = 20.dp)
         ) {
@@ -135,7 +124,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .weight(1f)
                         .pointerInput(Unit) {
-                            detectTapGestures(onLongPress = { showAbout = true })
+                            detectTapGestures(onLongPress = { onOpenAbout() })
                         }
                 ) {
                     Text(
@@ -289,50 +278,7 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(Modifier.height(118.dp))
-        }
-
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(end = 22.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MiuixFloatingActionButton(
-                onClick = onAdd,
-                modifier = Modifier.size(56.dp),
-                containerColor = p.success,
-                minWidth = 56.dp,
-                minHeight = 56.dp
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "添加试卷记录",
-                    tint = Color.White,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            MiuixFloatingActionButton(
-                onClick = onOpenHistory,
-                modifier = Modifier.size(52.dp),
-                containerColor = p.accent,
-                shadowElevation = 4.dp,
-                minWidth = 52.dp,
-                minHeight = 52.dp
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.History,
-                    contentDescription = "历史试卷",
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-
-        if (showAbout) {
-            AboutDialog(versionName = versionName, onDismiss = { showAbout = false })
+            Spacer(Modifier.height(96.dp))
         }
     }
 }

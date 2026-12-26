@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/icon.png" width="96" alt="行测复盘图标">
+
 # 行测复盘
 
 **把每一次模考都变成可复用的经验**
@@ -10,8 +12,9 @@
 
 <a href="https://github.com/xiao-jie520/xingce-helper/releases/latest"><img src="https://img.shields.io/github/v/release/xiao-jie520/xingce-helper?style=flat-square&label=%E4%B8%8B%E8%BD%BD&color=2f80ed" alt="release"></a>
 <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="android">
-<img src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="kotlin">
-<img src="https://img.shields.io/badge/Jetpack%20Compose-1.9-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="compose">
+<img src="https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="kotlin">
+<img src="https://img.shields.io/badge/Jetpack%20Compose-1.13-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="compose">
+<img src="https://img.shields.io/badge/miuix-HyperOS-FF6900?style=flat-square" alt="miuix">
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="license"></a>
 
 </div>
@@ -57,9 +60,10 @@
 
 ### 🎨 界面
 
-基于 [miuix](https://github.com/compose-miuix-ui/miuix)（HyperOS 设计语言）：大标题顶栏、连续圆角按钮、系统风格弹窗与菜单。
+基于 [miuix](https://github.com/compose-miuix-ui/miuix)（HyperOS 设计语言）：底部 **悬浮玻璃导航栏**（`GlassNavigationBar`，背景真模糊）、连续圆角按钮、系统风格弹窗与菜单。
 
-版式遵循 **浅灰页面底 + 纯白卡片** 的层次规范，卡片外置分组标签、卡内行分隔线；深色模式自动切换纯黑底 + 深灰卡。
+- 版式遵循 **浅灰页面底 + 纯白卡片** 的层次规范，深色模式自动切换纯黑底
+- 底部导航栏支持 **界面自定义**：模糊强度、不透明度、圆角均可调，实时生效并保存
 
 ---
 
@@ -89,18 +93,19 @@
 
 ## 构建
 
-需要 **JDK 17** 与 Android SDK（Platform 35、Build-Tools 35.0.0）。
+需要 **JDK 17** 与 Android SDK（Platform 37、Build-Tools 37）。
 
 ```bash
 ./gradlew assembleDebug     # 调试包
-./gradlew assembleRelease   # R8 优化包（约 1.9 MB）
+./gradlew assembleRelease   # R8 优化包
 ```
 
 <details>
 <summary>构建注意事项</summary>
 
 - 项目路径含中文时 AGP 会拒绝构建，已在 `gradle.properties` 中通过 `android.overridePathCheck=true` 关闭该检查
-- AGP 8.7 内置的 lint 解析不了 Kotlin 2.2 的元数据，已在 `app/build.gradle.kts` 中用 `checkReleaseBuilds = false` 跳过 release 阶段的 lint
+- AGP 9 默认内置 Kotlin，需移除 `org.jetbrains.kotlin.android` 插件（只保留 `kotlin.plugin.compose`）
+- `miuix-blur` 声明 `minSdk 33`，低于 33 时需在 Manifest 里加 `tools:overrideLibrary="top.yukonga.miuix.kmp.blur"`（玻璃效果在 Android 13 以下自动降级为不透明填充）
 
 </details>
 
@@ -110,14 +115,14 @@
 
 | 项目 | 版本 |
 | :--- | :--- |
-| Kotlin | 2.2.21 |
-| Jetpack Compose | BOM 2025.10.01（1.9.4） |
-| miuix | 0.7.2 |
-| Android Gradle Plugin | 8.7.3 |
-| Gradle | 8.9 |
-| compileSdk / minSdk | 35 / 26 |
+| Kotlin | 2.5.0 |
+| Jetpack Compose | BOM 2026.11.01（1.13.0） |
+| miuix | 0.9.5-rc06（含 miuix-glass） |
+| Android Gradle Plugin | 9.5.3 |
+| Gradle | 9.9.4 |
+| compileSdk / minSdk | 37 / 26 |
 
-没有 Room，也没有第三方运行时依赖（miuix 除外）：成绩记录用 `org.json` 序列化到应用私有目录，写入采用「临时文件 + 重命名」保证原子性。
+成绩记录用 `org.json` 序列化到应用私有目录，写入采用「临时文件 + 重命名」保证原子性；界面组件全部来自 miuix，不额外引入第三方 UI 库。
 
 ---
 

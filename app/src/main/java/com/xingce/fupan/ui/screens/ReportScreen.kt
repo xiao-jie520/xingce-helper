@@ -63,8 +63,9 @@ import com.xingce.fupan.ui.components.VerticalRule
 import com.xingce.fupan.ui.components.toneColor
 import com.xingce.fupan.ui.theme.LocalFluent
 import com.xingce.fupan.util.Fmt
-import top.yukonga.miuix.kmp.basic.ListPopup
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
+import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 
 @Composable
 fun ReportScreen(
@@ -78,7 +79,7 @@ fun ReportScreen(
 ) {
     val p = LocalFluent.current
     val context = LocalContext.current
-    val menuShow = remember { mutableStateOf(false) }
+    var menuShow by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     if (record == null) {
@@ -141,17 +142,21 @@ fun ReportScreen(
                 Box {
                     AcrylicIconButton(
                         icon = Icons.Rounded.MoreVert,
-                        onClick = { menuShow.value = true },
+                        onClick = { menuShow = true },
                         contentDescription = "更多"
                     )
-                    ListPopup(show = menuShow, onDismissRequest = { menuShow.value = false }) {
+                    OverlayListPopup(
+                        show = menuShow,
+                        alignment = PopupPositionProvider.Align.End,
+                        onDismissRequest = { menuShow = false }
+                    ) {
                         ListPopupColumn {
                             PopupActionItem("编辑这条记录", Icons.Rounded.Edit) {
-                                menuShow.value = false
+                                menuShow = false
                                 onEdit(record.id)
                             }
                             PopupActionItem("删除这条记录", Icons.Rounded.Delete, danger = true) {
-                                menuShow.value = false
+                                menuShow = false
                                 confirmDelete = true
                             }
                         }

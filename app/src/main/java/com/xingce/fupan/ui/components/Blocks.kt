@@ -53,7 +53,7 @@ import top.yukonga.miuix.kmp.basic.Button as MiuixButton
 import top.yukonga.miuix.kmp.basic.ButtonColors
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
-import top.yukonga.miuix.kmp.extra.SuperDialog
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 正确率对应的语义色 */
@@ -277,7 +277,7 @@ fun EmptyStateCard(
     }
 }
 
-/** 二次确认弹窗：miuix SuperDialog */
+/** 二次确认弹窗：miuix OverlayDialog */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -288,15 +288,13 @@ fun ConfirmDialog(
     danger: Boolean = false
 ) {
     val cs = MiuixTheme.colorScheme
-    val show = remember { mutableStateOf(true) }
-    SuperDialog(
+    var show by remember { mutableStateOf(true) }
+    OverlayDialog(
         show = show,
         title = title,
         summary = message,
-        onDismissRequest = {
-            show.value = false
-            onDismiss()
-        },
+        onDismissRequest = { show = false },
+        onDismissFinished = onDismiss,
         content = {
             Row(
                 modifier = Modifier
@@ -306,8 +304,7 @@ fun ConfirmDialog(
             ) {
                 MiuixButton(
                     onClick = {
-                        show.value = false
-                        onDismiss()
+                        show = false
                     },
                     modifier = Modifier
                         .weight(1f)
@@ -326,7 +323,7 @@ fun ConfirmDialog(
                 )
                 MiuixButton(
                     onClick = {
-                        show.value = false
+                        show = false
                         onConfirm()
                     },
                     modifier = Modifier
@@ -336,7 +333,12 @@ fun ConfirmDialog(
                     minWidth = 0.dp,
                     insideMargin = PaddingValues(0.dp),
                     colors = if (danger) {
-                        ButtonColors(color = cs.error, disabledColor = cs.error.copy(alpha = 0.4f))
+                        ButtonColors(
+                            color = cs.error,
+                            disabledColor = cs.error.copy(alpha = 0.4f),
+                            contentColor = cs.onError,
+                            disabledContentColor = cs.onError.copy(alpha = 0.4f)
+                        )
                     } else {
                         MiuixButtonDefaults.buttonColorsPrimary()
                     },
@@ -361,10 +363,11 @@ fun AboutDialog(
     onDismiss: () -> Unit
 ) {
     val p = LocalFluent.current
-    val show = remember { mutableStateOf(true) }
-    SuperDialog(
+    var show by remember { mutableStateOf(true) }
+    OverlayDialog(
         show = show,
-        onDismissRequest = onDismiss,
+        onDismissRequest = { show = false },
+        onDismissFinished = onDismiss,
         content = {
         Column(
             modifier = Modifier
@@ -451,7 +454,7 @@ fun AboutDialog(
             )
             Spacer(Modifier.height(14.dp))
             MiuixButton(
-                onClick = onDismiss,
+                onClick = { show = false },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp),
@@ -477,35 +480,25 @@ fun AboutDialog(
 @Composable
 fun ScreenTopBar(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     backIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Rounded.ArrowBack,
     actions: @Composable (() -> Unit)? = null
 ) {
-    val p = LocalFluent.current
-    Column(modifier = modifier.fillMaxWidth()) {
-        MiuixTopAppBar(
-            title = title,
-            color = Color.Transparent,
-            navigationIcon = {
+    MiuixTopAppBar(
+        title = title,
+        modifier = modifier.fillMaxWidth(),
+        color = Color.Transparent,
+        subtitle = subtitle.orEmpty(),
+        navigationIcon = {
+            if (onBack != null) {
                 AcrylicIconButton(icon = backIcon, onClick = onBack, contentDescription = "返回")
-            },
-            actions = { actions?.invoke() },
-            defaultWindowInsetsPadding = false,
-            horizontalPadding = 20.dp
-        )
-        if (subtitle != null) {
-            Text(
-                text = subtitle,
-                color = p.textTertiary,
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 20.dp, bottom = 6.dp)
-            )
-        }
-    }
+            }
+        },
+        actions = { actions?.invoke() },
+        defaultWindowInsetsPadding = false
+    )
 }
 
 /** miuix ListPopup 的菜单条目 */

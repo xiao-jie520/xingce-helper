@@ -29,5 +29,6 @@ local.properties
 .workbuddy/
 screenshots/
 icon-work/
+.miuix-ref/
 .DS_Store
 Thumbs.db

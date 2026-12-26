@@ -91,6 +91,7 @@ import com.xingce.fupan.ui.theme.LocalFluent
 import com.xingce.fupan.util.Fmt
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults as MiuixTextFieldDefaults
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -376,7 +377,9 @@ fun AddRecordScreen(
                         fontWeight = FontWeight.Medium,
                         color = if (nameOk) p.textPrimary else p.danger
                     ),
-                    borderColor = if (nameOk) p.strokeBottom.copy(alpha = 0.55f) else p.danger,
+                    colors = MiuixTextFieldDefaults.textFieldColors(
+                        borderColor = if (nameOk) p.strokeBottom.copy(alpha = 0.55f) else p.danger
+                    ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
                 )
 
@@ -423,7 +426,9 @@ fun AddRecordScreen(
                         label = "用时",
                         useLabelAsPlaceholder = true,
                         singleLine = true,
-                        borderColor = p.strokeBottom.copy(alpha = 0.55f),
+                        colors = MiuixTextFieldDefaults.textFieldColors(
+                            borderColor = p.strokeBottom.copy(alpha = 0.55f)
+                        ),
                         textStyle = TextStyle(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
@@ -873,7 +878,9 @@ private fun NameInput(
         cornerRadius = 11.dp,
         label = "板块名",
         useLabelAsPlaceholder = true,
-        borderColor = p.strokeBottom.copy(alpha = 0.5f),
+        colors = MiuixTextFieldDefaults.textFieldColors(
+            borderColor = p.strokeBottom.copy(alpha = 0.5f)
+        ),
         singleLine = true,
         textStyle = TextStyle(
             fontSize = 12.5.sp,

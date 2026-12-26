@@ -74,7 +74,7 @@ private enum class TimeRange(val label: String) {
 @Composable
 fun AnalysisScreen(
     records: List<PaperRecord>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val p = LocalFluent.current
@@ -307,7 +307,7 @@ fun AnalysisScreen(
             lineHeight = 15.sp
         )
 
-        Spacer(Modifier.height(36.dp))
+        Spacer(Modifier.height(96.dp))
     }
 
     if (showPicker) {
